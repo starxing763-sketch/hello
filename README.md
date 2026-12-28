@@ -13,3 +13,7 @@
 | `todo.html` | 待办清单 |
 | `game_2048.html` | 2048 小游戏 |
 | `puzzle_game.html` | 两关拼图游戏（图片已内嵌） |
+
+## 学习记录
+
+- 通过分支和 Pull Request 合并的第一次改动
