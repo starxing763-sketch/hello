@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朋友快跑 · 跑酷小游戏</title>
+  <style>
+    :root {
+      --bg: #f5f7fb; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --line: #e2e8f0; --primary: #4f46e5; --primary-2: #06b6d4;
+      --shadow: 0 12px 32px rgba(15, 23, 42, .08);
+    }
+    body.dark {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+      --line: #334155; --shadow: 0 12px 32px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.7;
+      transition: background .3s, color .3s; min-height: 100vh;
+    }
+    .container { width: min(980px, 94%); margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 0; border-bottom: 1px solid var(--line);
+    }
+    .logo { font-size: 20px; font-weight: 800; letter-spacing: .5px; }
+    .logo span {
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      -webkit-background-clip: text; color: transparent;
+    }
+    .theme-btn, .btn {
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 7px 16px; font-size: 14px;
+      cursor: pointer; transition: .2s; font-family: inherit;
+    }
+    .theme-btn:hover, .btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .btn-main {
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      color: #fff; border: none; font-weight: 700; padding: 10px 26px; font-size: 15px;
+    }
+    .btn-main:hover { opacity: .93; }
+    main { padding: 24px 0 40px; }
+    .hud {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;
+      align-items: center; margin-bottom: 14px;
+    }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 8px 16px; box-shadow: var(--shadow); font-size: 14px;
+    }
+    .stat b { font-size: 19px; color: var(--primary); margin-left: 6px; }
+    .id-input {
+      border: none; border-bottom: 1px dashed var(--line); background: transparent;
+      color: var(--primary); font-size: 17px; font-weight: 800; font-family: inherit;
+      width: 86px; outline: none; margin-left: 6px; padding: 0 2px;
+    }
+    .id-input:focus { border-bottom-color: var(--primary); }
+    .stage {
+      position: relative; border-radius: 20px; overflow: hidden;
+      box-shadow: var(--shadow); border: 1px solid var(--line);
+      background: #e9eef7;
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      background: rgba(15, 23, 42, .62); color: #fff; padding: 20px; gap: 12px;
+      backdrop-filter: blur(3px);
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: clamp(24px, 5vw, 36px); }
+    .overlay p { color: #e2e8f0; font-size: 15px; max-width: 460px; }
+    .overlay .big { font-size: 18px; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;
+      align-items: center; margin-top: 16px;
+    }
+    .keys { color: var(--muted); font-size: 14px; }
+    kbd {
+      background: var(--card); border: 1px solid var(--line); border-bottom-width: 2px;
+      border-radius: 6px; padding: 2px 7px; font-size: 12px; font-family: inherit;
+      color: var(--text);
+    }
+    .touch-btns { display: flex; gap: 10px; }
+    .touch-btn {
+      border: none; border-radius: 14px; padding: 12px 28px; font-size: 16px;
+      font-weight: 700; color: #fff; cursor: pointer; font-family: inherit;
+      box-shadow: var(--shadow); user-select: none; touch-action: manipulation;
+    }
+    .touch-btn.jump { background: linear-gradient(120deg, var(--primary), var(--primary-2)); }
+    .touch-btn.duck { background: #475569; }
+    .touch-btn:active { transform: scale(.96); }
+    footer {
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 13px; display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">🏃 朋友<span>快跑</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="theme-btn" id="photoBtn">🖼 换照片</button>
+        <button class="theme-btn" id="resetPhotoBtn" style="display:none">↩ 恢复默认</button>
+        <button class="theme-btn" id="themeBtn">🌙 深色</button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+      </div>
+    </header>
+    <main>
+      <div class="hud">
+        <div class="stats">
+          <div class="stat">得分<b id="scoreEl">0</b></div>
+          <div class="stat">金币<b id="coinEl">0</b></div>
+          <div class="stat">最高<b id="bestEl">0</b></div>
+          <div class="stat">护盾<b id="shieldEl">无</b></div>
+          <div class="stat">选手 ID<input class="id-input" id="idInput" maxlength="10" value="醉生" aria-label="选手 ID"></div>
+        </div>
+        <button class="btn" id="pauseBtn">⏸ 暂停</button>
+      </div>
+
+      <div class="stage">
+        <canvas id="cv" width="900" height="420"></canvas>
+        <div class="overlay" id="overlay">
+          <h2 id="ovTitle">朋友快跑</h2>
+          <p id="ovDesc">用照片里的人物当主角，跳过障碍、收集金币、跑到最远！<br>支持 <b>二段跳</b> 和 <b>下蹲</b> 躲横杆；点右上角「🖼 换照片」可换成任意图片。</p>
+          <p class="big" id="ovScore"></p>
+          <button class="btn btn-main" id="startBtn">开始跑酷 ▶</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="keys">
+          <kbd>空格</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> 跳跃（可二段跳） ·
+          <kbd>↓</kbd> / <kbd>S</kbd> 按住下蹲 ·
+          <kbd>P</kbd> 暂停 · 手机点「跳 / 蹲」按钮
+        </div>
+        <div class="touch-btns">
+          <button class="touch-btn duck" id="duckBtn">↓ 蹲</button>
+          <button class="touch-btn jump" id="jumpBtn">↑ 跳</button>
+        </div>
+      </div>
+
+      <footer>
+        <span>方向键 / 触屏都能玩 · 最高分保存在本机浏览器</span>
+      </footer>
+    </main>
+  </div>
+
+<script>
+const _mem = {};
+function lsGet(k, def = null) {
+  try { const v = localStorage.getItem(k); return v === null ? def : v; }
+  catch (e) { return Object.prototype.hasOwnProperty.call(_mem, k) ? _mem[k] : def; }
+}
+function lsSet(k, v) {
+  _mem[k] = v;
+  try { localStorage.setItem(k, v); } catch (e) {}
+}
+function lsDel(k) {
+  delete _mem[k];
+  try { localStorage.removeItem(k); } catch (e) {}
+}
+const PHOTO_KEY = "runner_photo_v1";
+const PHOTO = "";
+const img = new Image();
+const savedPhoto = lsGet(PHOTO_KEY);
+if (savedPhoto) img.src = savedPhoto;
+document.getElementById("resetPhotoBtn").style.display = savedPhoto ? "" : "none";
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height, GROUND = 342;
+const BEST_KEY = "runner_best_v1";
+const ID_KEY = "runner_id_v1";
+
+const $ = id => document.getElementById(id);
+const ui = {
+  score: $("scoreEl"), coin: $("coinEl"), best: $("bestEl"), shield: $("shieldEl"),
+  overlay: $("overlay"), ovTitle: $("ovTitle"), ovDesc: $("ovDesc"),
+  ovScore: $("ovScore"), startBtn: $("startBtn"), pauseBtn: $("pauseBtn")
+};
+
+let best = Number(lsGet(BEST_KEY, 0)) || 0;
+let playerId = lsGet(ID_KEY, "朋友");
+$("idInput").value = playerId;
+ui.best.textContent = best;
+
+let state = "ready";           // ready | running | paused | over
+let player, obstacles, coins, particles;
+let score, coinCount, speed, distance, spawnX, time, runPhase, shield, shake, flash;
+let duckHeld = false, lastTs = 0, raf = 0;
+
+function beep(freq, dur, type = "sine", vol = .06) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!beep.ctx) beep.ctx = new AC();
+    const ac = beep.ctx, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
+}
+
+function reset() {
+  player = { x: 120, y: GROUND, vy: 0, w: 62, h: 86, jumps: 0, duck: false, inv: 0 };
+  obstacles = []; coins = []; particles = [];
+  score = 0; coinCount = 0; speed = 275; distance = 0;
+  spawnX = 620; time = 0; runPhase = 0; shield = false; shake = 0; flash = 0;
+  syncHud();
+}
+
+function syncHud() {
+  ui.score.textContent = Math.floor(score);
+  ui.coin.textContent = coinCount;
+  ui.best.textContent = best;
+  ui.shield.textContent = shield ? "🛡 1 次" : "无";
+}
+
+function start() {
+  reset();
+  state = "running";
+  ui.overlay.classList.add("hidden");
+  ui.pauseBtn.textContent = "⏸ 暂停";
+  beep(520, .12, "triangle");
+  if (!raf) { lastTs = performance.now(); raf = requestAnimationFrame(loop); }
+}
+
+function showOverlay(title, desc, btn, scoreText = "") {
+  ui.ovTitle.textContent = title;
+  ui.ovDesc.innerHTML = desc;
+  ui.startBtn.textContent = btn;
+  ui.ovScore.textContent = scoreText;
+  ui.overlay.classList.remove("hidden");
+}
+
+function gameOver() {
+  state = "over";
+  const s = Math.floor(score);
+  if (s > best) { best = s; lsSet(BEST_KEY, String(best)); }
+  syncHud();
+  beep(180, .35, "sawtooth", .08);
+  showOverlay("💥 它四了", `选手 ${playerId}，再来一次，看看能跑多远！`, "再来一局 ↻",
+    `本局 ${s} 分 · 金币 ${coinCount} · 历史最高 ${best}`);
+}
+
+function togglePause() {
+  if (state === "running") {
+    state = "paused";
+    ui.pauseBtn.textContent = "▶ 继续";
+    showOverlay("⏸ 已暂停", "休息一下，随时继续跑酷。", "继续跑 ▶");
+  } else if (state === "paused") {
+    state = "running";
+    ui.overlay.classList.add("hidden");
+    ui.pauseBtn.textContent = "⏸ 暂停";
+    lastTs = performance.now();
+  }
+}
+
+function jump() {
+  if (state === "ready" || state === "over") { start(); return; }
+  if (state === "paused") { togglePause(); return; }
+  if (player.jumps < 2) {
+    player.vy = player.jumps === 0 ? -670 : -590;
+    player.jumps++;
+    player.duck = false;
+    beep(player.jumps === 1 ? 460 : 620, .09, "triangle");
+    for (let i = 0; i < 6; i++) puff(player.x + player.w / 2, player.y, "#94a3b8");
+  }
+}
+
+function puff(x, y, color) {
+  particles.push({ x, y, vx: (Math.random() - .5) * 180, vy: -Math.random() * 130,
+    life: .45, r: 2 + Math.random() * 3, color });
+}
+
+function spawn() {
+  const kind = Math.random();
+  const gap = Math.max(235, speed * .85) + Math.random() * 150;
+  if (kind < .28) {
+    // 高处横杆，需要下蹲通过
+    const w = 92 + Math.random() * 26;
+    obstacles.push({ type: "bar", x: spawnX, y: GROUND - 96, w, h: 16 });
+    for (let i = 0; i < 3; i++)
+      coins.push({ x: spawnX + w / 2 - 22 + i * 22, y: GROUND - 52, got: false });
+  } else if (kind < .58) {
+    // 尖刺
+    const w = 44;
+    obstacles.push({ type: "spike", x: spawnX, y: GROUND - 34, w, h: 34 });
+    coins.push({ x: spawnX + 22, y: GROUND - 110, got: false });
+  } else {
+    // 箱障碍
+    const w = 38 + Math.random() * 14, h = 46 + Math.random() * 18;
+    obstacles.push({ type: "box", x: spawnX, y: GROUND - h, w, h });
+    coins.push({ x: spawnX + w / 2, y: GROUND - h - 62, got: false });
+  }
+  if (Math.random() < .11 && !shield)
+    coins.push({ x: spawnX + 130, y: GROUND - 120, got: false, power: "shield" });
+  spawnX += gap;
+}
+
+function rectHit(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function update(dt) {
+  time += dt;
+  speed = Math.min(600, 275 + score * .10);
+  distance += speed * dt;
+  score = distance / 16;
+  spawnX -= speed * dt;
+  if (spawnX < W + 120) spawn();
+
+  // 玩家物理
+  player.duck = duckHeld && player.y >= GROUND - 1;
+  player.vy += 1950 * dt;
+  player.y += player.vy * dt;
+  if (player.y >= GROUND) { player.y = GROUND; player.vy = 0; player.jumps = 0; }
+  runPhase += dt * (speed / 22);
+  if (player.inv > 0) player.inv -= dt;
+
+  const ph = player.duck ? 48 : player.h;
+  const pbox = { x: player.x + 10, y: player.y - ph + 6, w: player.w - 20, h: ph - 8 };
+
+  for (const o of obstacles) {
+    o.x -= speed * dt;
+    if (rectHit(pbox, o)) {
+      if (player.inv > 0) continue;
+      if (shield) {
+        shield = false; player.inv = 1.1; shake = .35; flash = .25;
+        o.dead = true;
+        beep(720, .2, "square", .05);
+      } else { gameOver(); return; }
+    }
+  }
+  obstacles = obstacles.filter(o => !o.dead && o.x + o.w > -60);
+
+  for (const c of coins) {
+    c.x -= speed * dt;
+    if (!c.got && rectHit(pbox, { x: c.x - 14, y: c.y - 14, w: 28, h: 28 })) {
+      c.got = true;
+      if (c.power === "shield") {
+        shield = true; beep(880, .2, "sine", .08);
+        for (let i = 0; i < 12; i++) puff(c.x, c.y, "#38bdf8");
+      } else {
+        coinCount++; score += 12; beep(980, .08, "sine", .05);
+        for (let i = 0; i < 8; i++) puff(c.x, c.y, "#f59e0b");
+      }
+    }
+  }
+  coins = coins.filter(c => !c.got && c.x > -40);
+
+  for (const p of particles) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt;
+  }
+  particles = particles.filter(p => p.life > 0);
+  if (shake > 0) shake -= dt;
+  if (flash > 0) flash -= dt;
+  syncHud();
+}
+
+function drawBackground() {
+  const dark = document.body.classList.contains("dark");
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  if (dark) { sky.addColorStop(0, "#0b1220"); sky.addColorStop(1, "#243449"); }
+  else { sky.addColorStop(0, "#dbeafe"); sky.addColorStop(1, "#f8fafc"); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // 月亮 / 太阳
+  ctx.fillStyle = dark ? "#f8fafc" : "#fde68a";
+  ctx.beginPath(); ctx.arc(760, 88, 34, 0, Math.PI * 2); ctx.fill();
+
+  // 远山（慢速视差）
+  ctx.fillStyle = dark ? "#1b2a3d" : "#cbd5e1";
+  ctx.beginPath(); ctx.moveTo(0, GROUND);
+  const off1 = (distance * .12) % 300;
+  for (let x = -300; x <= W + 300; x += 300)
+    ctx.lineTo(x - off1, GROUND - 130), ctx.lineTo(x + 150 - off1, GROUND - 210);
+  ctx.lineTo(W, GROUND); ctx.closePath(); ctx.fill();
+
+  // 城市剪影（中速视差）
+  ctx.fillStyle = dark ? "#152234" : "#94a3b8";
+  const off2 = (distance * .35) % 160;
+  for (let x = -160; x < W + 160; x += 160) {
+    const h = 70 + ((Math.floor((x + off2) / 160) * 37 + 91) % 70);
+    ctx.fillRect(x - off2, GROUND - h, 78, h);
+    ctx.fillRect(x + 82 - off2, GROUND - h * .6, 52, h * .6);
+  }
+
+  // 地面
+  ctx.fillStyle = dark ? "#1e293b" : "#334155";
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = dark ? "#38bdf8" : "#4f46e5";
+  ctx.fillRect(0, GROUND, W, 5);
+  ctx.fillStyle = dark ? "#334155" : "#475569";
+  const off3 = distance % 60;
+  for (let x = -60; x < W + 60; x += 60)
+    ctx.fillRect(x - off3, GROUND + 34, 30, 4);
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawGrayAvatar(dx, dy, dw, dh) {
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(dx, dy, dw, dh);
+  ctx.fillStyle = "#cbd5e1";
+  const r = Math.min(dw, dh) * .23;
+  ctx.beginPath();
+  ctx.arc(dx + dw / 2, dy + dh * .36, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(dx + dw / 2, dy + dh * 1.02, dw * .34, dh * .42, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPortrait(dx, dy, dw, dh) {
+  const iw = img.naturalWidth, ih = img.naturalHeight, dr = dw / dh;
+  // 上传的照片：取上半部中间区域，一般能框住人脸
+  const sw = iw * .78, sh = ih * .66;
+  let sx = (iw - sw) / 2, sy = ih * .06;
+  const sr = sw / sh;
+  if (sr > dr) { const nw = sh * dr; sx += (sw - nw) / 2; sw = nw; }
+  else { const nh = sw / dr; sy += (sh - nh) * .25; sh = nh; }
+  sy = Math.max(0, Math.min(sy, ih - sh));
+  sx = Math.max(0, Math.min(sx, iw - sw));
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
+function drawPlayer() {
+  const p = player, cx = p.x + p.w / 2;
+  if (p.inv > 0 && Math.floor(time * 16) % 2 === 0) return;
+
+  // 飘动披风
+  ctx.save();
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, p.y - (p.duck ? 42 : 74));
+  ctx.quadraticCurveTo(cx - 50, p.y - 62 + Math.sin(time * 14) * 8, cx - 72, p.y - 42 + Math.cos(time * 10) * 6);
+  ctx.lineTo(cx - 58, p.y - 30);
+  ctx.quadraticCurveTo(cx - 34, p.y - 42, cx - 10, p.y - 40);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // 跑动的腿
+  const stride = p.y >= GROUND - 1 ? Math.sin(runPhase) * 16 : 8;
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx - 9, p.y - 18); ctx.lineTo(cx - 9 + stride, p.y - 4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 9, p.y - 18); ctx.lineTo(cx + 9 - stride, p.y - 4); ctx.stroke();
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath(); ctx.ellipse(cx - 9 + stride, p.y - 3, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + 9 - stride, p.y - 3, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 照片人物（圆角卡片裁切头像+军装）
+  const cardH = p.duck ? 38 : 64;
+  const cardY = p.y - 18 - cardH;
+  ctx.save();
+  roundRect(p.x, cardY, p.w, cardH, 14);
+  ctx.clip();
+  if (img.complete && img.naturalWidth) {
+    drawPortrait(p.x, cardY, p.w, cardH);
+  } else {
+    drawGrayAvatar(p.x, cardY, p.w, cardH);
+  }
+  ctx.restore();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+  roundRect(p.x, cardY, p.w, cardH, 14); ctx.stroke();
+
+  // 角色 ID 铭牌
+  const tag = (playerId || "玩家").slice(0, 10);
+  ctx.font = "bold 12px 'Microsoft YaHei', sans-serif";
+  const tw = Math.max(58, ctx.measureText("ID " + tag).width + 18);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  roundRect(cx - tw / 2, cardY - 24, tw, 20, 10);
+  ctx.fillStyle = "rgba(15, 23, 42, .85)"; ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText("ID " + tag, cx, cardY - 14);
+
+  // 护盾光环
+  if (shield) {
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(cx, p.y - 40, 44, 58, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function drawObstacles() {
+  for (const o of obstacles) {
+    if (o.type === "box") {
+      ctx.fillStyle = "#b45309"; roundRect(o.x, o.y, o.w, o.h, 6); ctx.fill();
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(o.x + 4, o.y + 8); ctx.lineTo(o.x + o.w - 4, o.y + o.h - 8);
+      ctx.moveTo(o.x + o.w - 4, o.y + 8); ctx.lineTo(o.x + 4, o.y + o.h - 8); ctx.stroke();
+    } else if (o.type === "spike") {
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(o.x, GROUND); ctx.lineTo(o.x + o.w / 2, o.y);
+      ctx.lineTo(o.x + o.w, GROUND); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      // 高横杆：下蹲通过
+      ctx.fillStyle = "#475569"; ctx.fillRect(o.x + o.w - 8, o.y, 8, GROUND - o.y);
+      ctx.fillStyle = "#f59e0b"; roundRect(o.x, o.y, o.w, o.h, 5); ctx.fill();
+      ctx.fillStyle = "#1e293b";
+      for (let i = 0; i < o.w - 10; i += 22)
+        ctx.fillRect(o.x + 6 + i, o.y + 4, 11, 8);
+    }
+  }
+}
+
+function drawCoins() {
+  for (const c of coins) {
+    const bob = Math.sin(time * 5 + c.x * .02) * 5;
+    const y = c.y + bob;
+    if (c.power === "shield") {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(c.x, y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🛡", c.x, y + 1);
+    } else {
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(c.x, y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("★", c.x, y + 1);
+    }
+  }
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - .5) * 10, (Math.random() - .5) * 10);
+  drawBackground();
+  drawCoins();
+  drawObstacles();
+  drawPlayer();
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / .45);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (flash > 0) { ctx.fillStyle = "rgba(56,189,248,.25)"; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+function loop(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, .033);
+  lastTs = ts;
+  if (state === "running") update(dt);
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+// 输入绑定
+ui.startBtn.addEventListener("click", () => {
+  if (state === "paused") togglePause(); else start();
+});
+ui.pauseBtn.addEventListener("click", togglePause);
+function onPress(el, fn) {
+  if (window.PointerEvent) el.addEventListener("pointerdown", e => { e.preventDefault(); fn(e); });
+  else el.addEventListener("touchstart", e => { e.preventDefault(); fn(e); }, { passive: false });
+}
+onPress($("jumpBtn"), () => jump());
+onPress($("duckBtn"), () => { duckHeld = true; });
+["touchend", "touchcancel", "pointerup", "pointerleave", "pointercancel"].forEach(ev =>
+  $("duckBtn").addEventListener(ev, () => { duckHeld = false; }));
+onPress(cv, () => jump());
+
+document.addEventListener("keydown", e => {
+  if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); jump(); }
+  else if (["ArrowDown", "KeyS"].includes(e.code)) { e.preventDefault(); duckHeld = true; }
+  else if (["KeyP", "Escape"].includes(e.code)) { e.preventDefault(); togglePause(); }
+});
+document.addEventListener("keyup", e => {
+  if (["ArrowDown", "KeyS"].includes(e.code)) duckHeld = false;
+});
+
+$("photoBtn").addEventListener("click", () => $("photoInput").click());
+$("photoInput").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const data = reader.result;
+    img.onload = () => {
+      lsSet(PHOTO_KEY, data);
+      $("resetPhotoBtn").style.display = "";
+      draw();
+    };
+    img.src = data;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+});
+$("resetPhotoBtn").addEventListener("click", () => {
+  lsDel(PHOTO_KEY);
+  img.onload = null;
+  img.removeAttribute("src");
+  $("resetPhotoBtn").style.display = "none";
+  draw();
+});
+
+$("idInput").addEventListener("input", e => {
+  playerId = e.target.value.trim() || "玩家";
+  lsSet(ID_KEY, playerId);
+  if (state !== "running") draw();
+});
+
+$("themeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  $("themeBtn").textContent = document.body.classList.contains("dark") ? "☀️ 浅色" : "🌙 深色";
+});
+
+reset();
+draw();
+</script>
+</body>
+</html>
