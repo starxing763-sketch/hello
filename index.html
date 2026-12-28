@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>star · 个人介绍</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-2: #06b6d4;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #334155;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      transition: background .3s, color .3s;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1000px, 92%); margin: 0 auto; }
+
+    /* 顶部导航 */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo { font-weight: 800; font-size: 20px; letter-spacing: .5px; }
+    .logo span {
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav-links { display: flex; gap: 26px; align-items: center; font-size: 14px; }
+    .nav-links a { color: var(--muted); transition: color .2s; }
+    .nav-links a:hover { color: var(--primary); }
+    .theme-btn {
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+    }
+
+    /* 首屏 */
+    .hero {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 40px; padding: 80px 0 70px;
+    }
+    .hero-text { flex: 1; }
+    .badge {
+      display: inline-block; font-size: 13px; padding: 4px 14px; border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary); margin-bottom: 18px; font-weight: 600;
+    }
+    .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.25; margin-bottom: 16px; }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 17px; max-width: 520px; }
+    .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block; padding: 11px 24px; border-radius: 10px;
+      font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      color: #fff; box-shadow: 0 8px 20px rgba(79, 70, 229, .25);
+    }
+    .btn-outline { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+    .avatar {
+      width: 240px; height: 240px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      display: grid; place-items: center; color: #fff; font-size: 88px; font-weight: 800;
+      box-shadow: 0 20px 45px rgba(79, 70, 229, .25);
+      position: relative;
+    }
+    .avatar::after {
+      content: ""; position: absolute; inset: -12px; border-radius: 50%;
+      border: 2px dashed color-mix(in srgb, var(--primary) 40%, transparent);
+    }
+
+    /* 通用区块 */
+    section { padding: 56px 0; }
+    .section-title { font-size: 26px; margin-bottom: 8px; }
+    .section-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 24px; box-shadow: var(--shadow);
+    }
+    .card h3 { font-size: 17px; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 14px; }
+    .icon { font-size: 26px; margin-bottom: 10px; display: block; }
+
+    /* 技能条 */
+    .skill { margin-bottom: 16px; }
+    .skill-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+    .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .bar i {
+      display: block; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .tag {
+      font-size: 12px; padding: 4px 12px; border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
+    }
+
+    /* 联系 */
+    .contact-box {
+      border-radius: 20px; padding: 36px; text-align: center;
+      background: linear-gradient(120deg, var(--primary), var(--primary-2));
+      color: #fff;
+    }
+    .contact-box p { opacity: .9; margin-bottom: 20px; }
+    .contact-box .btn-outline { background: #fff; color: var(--primary); border: none; }
+    footer {
+      text-align: center; color: var(--muted); font-size: 13px;
+      padding: 30px 0 40px; border-top: 1px solid var(--line); margin-top: 40px;
+    }
+    #greeting {
+      margin-top: 14px; font-size: 13px; color: var(--primary); min-height: 20px;
+    }
+    @media (max-width: 720px) {
+      .hero { flex-direction: column-reverse; text-align: center; padding: 48px 0; }
+      .hero p { margin: 0 auto; }
+      .actions { justify-content: center; }
+      .nav-links a:not(.theme-btn) { display: none; }
+      .avatar { width: 170px; height: 170px; font-size: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="logo">Hi, <span>star</span></div>
+      <nav class="nav-links">
+        <a href="#about">关于我</a>
+        <a href="#skills">技能</a>
+        <a href="#works">我的作品</a>
+        <a href="#contact">联系我</a>
+        <button class="theme-btn" id="themeBtn" type="button">切换深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div class="hero-text">
+        <span class="badge">👋 欢迎来到我的个人主页</span>
+        <h1>你好，我是 <em>star</em><br>一个正在学习编程的人</h1>
+        <p>喜欢把想法变成能跑起来的小程序。目前正在学习 Python 和网页制作，相信「动手做一遍」比看十遍书更有用。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#about">了解我</a>
+          <a class="btn btn-outline" href="#contact">联系我</a>
+        </div>
+        <div id="greeting"></div>
+      </div>
+      <div class="avatar" aria-label="头像占位">S</div>
+    </div>
+
+    <section id="about">
+      <h2 class="section-title">关于我</h2>
+      <p class="section-sub">把下面的内容换成你自己的信息，就是一份专属作业了</p>
+      <div class="grid">
+        <div class="card">
+          <span class="icon">🎯</span>
+          <h3>我正在学</h3>
+          <p>Python 编程、HTML / CSS 网页设计，以及怎么用代码解决生活里的重复劳动。</p>
+        </div>
+        <div class="card">
+          <span class="icon">💡</span>
+          <h3>我的兴趣</h3>
+          <p>折腾软件、研究新工具、做一点的小项目，慢慢把「会用」变成「会做」。</p>
+        </div>
+        <div class="card">
+          <span class="icon">🚀</span>
+          <h3>近期目标</h3>
+          <p>独立完成一个从想法到上线的小网站，把课堂作业做成能拿得出手的作品。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="skills">
+      <h2 class="section-title">技能清单</h2>
+      <p class="section-sub">进度条可以在 HTML 里直接改百分比</p>
+      <div class="card">
+        <div class="skill">
+          <div class="skill-head"><span>Python 基础</span><span>70%</span></div>
+          <div class="bar"><i style="width:70%"></i></div>
+        </div>
+        <div class="skill">
+          <div class="skill-head"><span>HTML / CSS</span><span>65%</span></div>
+          <div class="bar"><i style="width:65%"></i></div>
+        </div>
+        <div class="skill">
+          <div class="skill-head"><span>JavaScript</span><span>40%</span></div>
+          <div class="bar"><i style="width:40%"></i></div>
+        </div>
+        <div class="tags">
+          <span class="tag">VS Code</span>
+          <span class="tag">Git / GitHub</span>
+          <span class="tag">文件处理</span>
+          <span class="tag">持续学习中</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="works">
+      <h2 class="section-title">我的作品</h2>
+      <p class="section-sub">这几个就是你刚刚在 VS Code 里写出来的真实小程序</p>
+      <div class="grid">
+        <div class="card">
+          <span class="icon">🎲</span>
+          <h3>猜数字游戏</h3>
+          <p>随机生成 1–100 的数字，7 次机会猜中，带「再来一局」循环。</p>
+        </div>
+        <div class="card">
+          <span class="icon">✊</span>
+          <h3>石头剪刀布</h3>
+          <p>和电脑对战、自动记分、统计胜率，支持多种输入方式。</p>
+        </div>
+        <div class="card">
+          <span class="icon">🔍</span>
+          <h3>文件检查工具</h3>
+          <p>列出大文件、用 SHA256 找出内容完全相同的重复文件，只读不删。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="contact-box">
+        <h2 class="section-title" style="color:#fff">联系我</h2>
+        <p>把这里的邮箱换成你的，同学和老师就能直接找到你</p>
+        <a class="btn btn-outline" href="mailto:hello@example.com">发邮件给我</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">© 2026 star · 用 HTML + CSS + JavaScript 制作</div>
+  </footer>
+
+  <script>
+    // 深色 / 浅色切换
+    const btn = document.getElementById("themeBtn");
+    btn.addEventListener("click", () => {
+      const dark = document.body.classList.toggle("dark");
+      btn.textContent = dark ? "切换浅色" : "切换深色";
+    });
+
+    // 小交互：点头像打个招呼
+    document.querySelector(".avatar").addEventListener("click", () => {
+      const msgs = ["很高兴认识你！", "欢迎参观我的主页 ✨", "一起学编程吧！"];
+      document.getElementById("greeting").textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+    });
+  </script>
+</body>
+</html>
