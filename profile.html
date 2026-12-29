@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>关于我 · 可编辑自我介绍</title>
+  <style>
+    :root {
+      --bg: #f5f7fb; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --line: #e2e8f0; --primary: #4f46e5; --primary-2: #06b6d4;
+      --danger: #ef4444; --shadow: 0 12px 32px rgba(15, 23, 42, .08);
+    }
+    body.dark {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+      --line: #334155; --shadow: 0 12px 32px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      min-height: 100vh; padding: 28px 16px 60px;
+      transition: background .2s, color .2s;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    header h1 { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      font: inherit; cursor: pointer; border: 1px solid var(--line);
+      background: var(--card); color: var(--text); border-radius: 10px;
+      padding: 8px 14px; font-size: 13px; transition: transform .12s, border-color .15s;
+    }
+    button:hover { border-color: var(--primary); transform: translateY(-1px); }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.danger { color: var(--danger); }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 22px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .profile { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .avatar {
+      width: 100px; height: 100px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
+      border: 3px solid var(--primary); cursor: pointer; background: #94a3b8;
+      display: grid; place-items: center;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar svg { width: 100%; height: 100%; }
+    .info { flex: 1; min-width: 200px; }
+    .name-input { font-size: 26px; font-weight: 700; width: 100%; border: none; background: transparent; color: var(--text); outline: none; padding: 2px 0; }
+    .bio-input { font-size: 14px; color: var(--muted); width: 100%; border: none; background: transparent; outline: none; padding: 2px 0; }
+    .name-input:focus, .bio-input:focus, .sec-title:focus, .item-input:focus { border-bottom: 2px solid var(--primary); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .sec-title { font-size: 16px; font-weight: 600; border: none; background: transparent; color: var(--text); outline: none; flex: 1; padding: 3px 0; }
+    .items { display: flex; flex-direction: column; gap: 8px; }
+    .item { display: flex; align-items: center; gap: 8px; }
+    .item::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-2); flex: 0 0 auto; }
+    .item-input {
+      flex: 1; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+      border-radius: 9px; padding: 8px 11px; font: inherit; font-size: 14px; outline: none;
+    }
+    .icon-btn { border: none; background: transparent; color: var(--muted); font-size: 16px; padding: 4px 8px; border-radius: 8px; }
+    .icon-btn:hover { color: var(--danger); background: var(--bg); }
+    .add-row { margin-top: 10px; }
+    .add-row button { font-size: 12px; padding: 6px 12px; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+    body.view-only .editable-only { display: none !important; }
+    body.view-only .name-input, body.view-only .bio-input, body.view-only .sec-title, body.view-only .item-input {
+      border-color: transparent !important; background: transparent !important; pointer-events: none;
+    }
+    body.view-only .item::before { display: none; }
+    @media (max-width: 520px) { .profile { gap: 14px; } .avatar { width: 84px; height: 84px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>关于我</h1>
+      <div class="tools">
+        <button id="themeBtn">🌙 深色</button>
+        <button id="modeBtn">👁 展示模式</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="profile">
+        <div class="avatar" id="avatarBox" title="点击更换头像"></div>
+        <div class="info">
+          <input class="name-input" id="nameInput" maxlength="20" placeholder="你的名字" aria-label="名字">
+          <input class="bio-input" id="bioInput" maxlength="80" placeholder="一句话介绍自己" aria-label="简介">
+          <div class="hint editable-only">点头像可换照片，名字和简介直接点着改，自动保存</div>
+        </div>
+      </div>
+      <div class="tools editable-only" style="margin-top: 14px">
+        <button id="changeAvatarBtn">🖼 换头像</button>
+        <button id="resetAvatarBtn">↩ 恢复默认</button>
+        <button id="exportBtn">⬇ 导出资料</button>
+        <button id="importBtn">⬆ 导入资料</button>
+        <button id="resetAllBtn" class="danger">清空重来</button>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+        <input type="file" id="importInput" accept=".json,application/json" hidden>
+      </div>
+    </section>
+
+    <div id="sections"></div>
+
+    <div class="card editable-only">
+      <button id="addSecBtn" class="primary">＋ 添加分类</button>
+    </div>
+
+    <footer>资料保存在这台设备的浏览器里 · 换设备可用「导出 / 导入资料」带走</footer>
+  </div>
+
+<script>
+const DATA_KEY = "profile_data_v1";
+const THEME_KEY = "profile_theme_v1";
+const DEFAULT = {
+  name: "朋友",
+  bio: "做一个有趣的人，慢慢来。",
+  avatar: "",
+  viewOnly: false,
+  sections: [
+    { id: "hobby", title: "爱好", items: ["看电影", "做网页小游戏", "折腾新工具"] },
+    { id: "habit", title: "习惯", items: ["每天列待办", "随手记灵感", "睡前刷一会儿书"] },
+    { id: "learning", title: "最近在学", items: ["Git / GitHub", "JavaScript", "Python"] }
+  ]
+};
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function lsGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function normalize(o) {
+  if (!o || typeof o !== "object" || !Array.isArray(o.sections)) return clone(DEFAULT);
+  const base = clone(DEFAULT);
+  base.name = typeof o.name === "string" ? o.name : base.name;
+  base.bio = typeof o.bio === "string" ? o.bio : base.bio;
+  base.avatar = typeof o.avatar === "string" ? o.avatar : "";
+  base.viewOnly = !!o.viewOnly;
+  base.sections = o.sections.map((s, i) => ({
+    id: typeof s.id === "string" && s.id ? s.id : "s" + i,
+    title: typeof s.title === "string" ? s.title : "新分类",
+    items: Array.isArray(s.items) ? s.items.map(x => String(x)) : []
+  }));
+  return base;
+}
+
+let data;
+try { data = normalize(JSON.parse(lsGet(DATA_KEY, ""))); } catch (e) { data = clone(DEFAULT); }
+if (lsGet(THEME_KEY, "") === "dark") document.body.classList.add("dark");
+
+const $ = id => document.getElementById(id);
+function save() { lsSet(DATA_KEY, JSON.stringify(data)); }
+function findSec(id) { return data.sections.find(s => s.id === id); }
+
+const GRAY_AVATAR = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#94a3b8"/><circle cx="50" cy="38" r="19" fill="#cbd5e1"/><ellipse cx="50" cy="102" rx="34" ry="38" fill="#cbd5e1"/></svg>';
+
+function renderAvatar() {
+  $("avatarBox").innerHTML = data.avatar ? '<img src="' + esc(data.avatar) + '" alt="头像">' : GRAY_AVATAR;
+  $("resetAvatarBtn").style.display = data.avatar ? "" : "none";
+}
+
+function render() {
+  $("nameInput").value = data.name;
+  $("bioInput").value = data.bio;
+  renderAvatar();
+  $("sections").innerHTML = data.sections.map(sec => `
+    <section class="card" data-sec="${esc(sec.id)}">
+      <div class="sec-head">
+        <input class="sec-title" data-field="sec-title" data-sec="${esc(sec.id)}" value="${esc(sec.title)}" maxlength="20" aria-label="分类名">
+        <button class="icon-btn editable-only" data-act="del-sec" data-sec="${esc(sec.id)}" title="删除分类">✕</button>
+      </div>
+      <div class="items">
+        ${sec.items.map((it, i) => `
+          <div class="item">
+            <input class="item-input" data-field="item" data-sec="${esc(sec.id)}" data-idx="${i}" value="${esc(it)}" maxlength="60" aria-label="条目">
+            <button class="icon-btn editable-only" data-act="del-item" data-sec="${esc(sec.id)}" data-idx="${i}" title="删除这项">✕</button>
+          </div>`).join("")}
+      </div>
+      <div class="add-row editable-only">
+        <button data-act="add-item" data-sec="${esc(sec.id)}">＋ 添加一项</button>
+      </div>
+    </section>`).join("");
+  document.body.classList.toggle("view-only", !!data.viewOnly);
+  $("modeBtn").textContent = data.viewOnly ? "✏️ 编辑模式" : "👁 展示模式";
+}
+
+$("nameInput").addEventListener("input", e => { data.name = e.target.value; save(); });
+$("bioInput").addEventListener("input", e => { data.bio = e.target.value; save(); });
+
+document.addEventListener("input", e => {
+  const f = e.target.dataset.field, sec = findSec(e.target.dataset.sec);
+  if (!f || !sec) return;
+  if (f === "sec-title") sec.title = e.target.value;
+  if (f === "item") sec.items[Number(e.target.dataset.idx)] = e.target.value;
+  save();
+});
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act, sec = findSec(btn.dataset.sec);
+  if (act === "del-sec") {
+    if (!confirm("确定删除分类「" + (sec ? sec.title : "") + "」吗？")) return;
+    data.sections = data.sections.filter(s => s.id !== btn.dataset.sec);
+    save(); render();
+  } else if (act === "del-item") {
+    if (sec) { sec.items.splice(Number(btn.dataset.idx), 1); save(); render(); }
+  } else if (act === "add-item") {
+    if (!sec) return;
+    sec.items.push("新的一项"); save(); render();
+    const all = Array.from(document.querySelectorAll('[data-field="item"]')).filter(el => el.dataset.sec === sec.id);
+    const last = all[all.length - 1];
+    if (last) { last.focus(); last.select(); }
+  }
+});
+
+$("addSecBtn").addEventListener("click", () => {
+  data.sections.push({ id: "s" + Date.now().toString(36), title: "新分类", items: ["第一项"] });
+  save(); render();
+});
+
+$("themeBtn").addEventListener("click", () => {
+  const dark = document.body.classList.toggle("dark");
+  lsSet(THEME_KEY, dark ? "dark" : "light");
+  $("themeBtn").textContent = dark ? "☀️ 浅色" : "🌙 深色";
+});
+$("themeBtn").textContent = document.body.classList.contains("dark") ? "☀️ 浅色" : "🌙 深色";
+
+$("modeBtn").addEventListener("click", () => { data.viewOnly = !data.viewOnly; save(); render(); });
+
+function openAvatar() { if (!data.viewOnly) $("avatarInput").click(); }
+$("avatarBox").addEventListener("click", openAvatar);
+$("changeAvatarBtn").addEventListener("click", openAvatar);
+
+$("avatarInput").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const size = 400, canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const c = canvas.getContext("2d");
+      const side = Math.min(im.naturalWidth, im.naturalHeight);
+      const sx = (im.naturalWidth - side) / 2, sy = (im.naturalHeight - side) / 2;
+      c.drawImage(im, sx, sy, side, side, 0, 0, size, size);
+      data.avatar = canvas.toDataURL("image/jpeg", .85);
+      save(); renderAvatar();
+    };
+    im.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+});
+
+$("resetAvatarBtn").addEventListener("click", () => { data.avatar = ""; save(); renderAvatar(); });
+
+$("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (data.name || "我的资料") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("importBtn").addEventListener("click", () => $("importInput").click());
+$("importInput").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      data = normalize(JSON.parse(reader.result));
+      save(); render();
+      alert("导入成功");
+    } catch (err) { alert("文件格式不对，请选择本页导出的 JSON 文件"); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+$("resetAllBtn").addEventListener("click", () => {
+  if (!confirm("确定清空所有资料并恢复默认内容吗？")) return;
+  data = clone(DEFAULT); save(); render();
+});
+
+render();
+</script>
+</body>
+</html>
