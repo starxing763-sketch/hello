@@ -17,13 +17,18 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.6;
+      background-color: var(--bg); color: var(--text); line-height: 1.6;
       min-height: 100vh; padding: 28px 16px 60px;
-      transition: background .2s, color .2s;
+      transition: background-color .3s ease, color .3s ease;
+    }
+    body, .card, button, .icon-btn, .item-input, .name-input, .bio-input,
+    .sec-title, .modal-card, .modal-card textarea, footer, .quote, .hint, .modal {
+      transition: background-color .3s ease, color .3s ease, border-color .3s ease, box-shadow .3s ease;
     }
     .wrap { max-width: 760px; margin: 0 auto; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     header h1 { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+    .quote { font-size: 13px; color: var(--muted); margin: 0 0 18px; padding-left: 11px; border-left: 3px solid var(--primary-2); min-height: 21px; }
     .tools { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       font: inherit; cursor: pointer; border: 1px solid var(--line);
@@ -89,6 +94,7 @@
         <button id="modeBtn">👁 展示模式</button>
       </div>
     </header>
+    <div class="quote" id="quoteBox"></div>
 
     <section class="card">
       <div class="profile">
@@ -103,6 +109,7 @@
         <button id="changeAvatarBtn">🖼 换头像</button>
         <button id="resetAvatarBtn">↩ 恢复默认</button>
         <button id="exportBtn">⬇ 导出资料</button>
+        <button id="copyAllBtn">📋 一键复制</button>
         <button id="importBtn">⬆ 导入资料</button>
         <button id="resetAllBtn" class="danger">清空重来</button>
         <input type="file" id="avatarInput" accept="image/*" class="file-input">
@@ -137,7 +144,7 @@
 const DATA_KEY = "profile_data_v1";
 const THEME_KEY = "profile_theme_v1";
 const DEFAULT = {
-  name: "朋友",
+  name: "你的名字",
   bio: "做一个有趣的人，慢慢来。",
   avatar: "",
   viewOnly: false,
@@ -197,6 +204,19 @@ try { data = normalize(JSON.parse(lsGet(DATA_KEY, ""))); } catch (e) { data = cl
 if (lsGet(THEME_KEY, "") === "dark") document.body.classList.add("dark");
 
 const $ = id => document.getElementById(id);
+const QUOTES = [
+  "慢慢来，比较快。",
+  "把日子过成自己喜欢的样子，就是本事。",
+  "认真生活的人，总会闪闪发光。",
+  "不必急着成为谁，先好好做自己。",
+  "有趣的人，会把平凡的小事过成故事。",
+  "每一次小小的尝试，都算数。",
+  "保持好奇，世界就会一直有新东西。",
+  "允许自己慢一点，也允许自己偶尔停一停。",
+  "把喜欢的事做久一点，就成了自己的光。",
+  "今天也要好好吃饭，好好做点喜欢的事。"
+];
+$("quoteBox").textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
 function save() { lsSet(DATA_KEY, JSON.stringify(data)); }
 function findSec(id) { return data.sections.find(s => s.id === id); }
 
@@ -233,8 +253,26 @@ function render() {
   $("modeBtn").textContent = data.viewOnly ? "✏️ 编辑模式" : "👁 展示模式";
 }
 
+let typing = false;
 $("nameInput").addEventListener("input", e => { data.name = e.target.value; save(); });
-$("bioInput").addEventListener("input", e => { data.bio = e.target.value; save(); });
+$("bioInput").addEventListener("input", e => { typing = false; data.bio = e.target.value; save(); });
+
+function startTypewriter() {
+  const full = data.bio;
+  if (!full) return;
+  const el = $("bioInput");
+  typing = true;
+  el.value = "";
+  let i = 0;
+  const tick = () => {
+    if (!typing) return;
+    i++;
+    el.value = full.slice(0, i);
+    if (i < full.length) setTimeout(tick, 90);
+    else typing = false;
+  };
+  setTimeout(tick, 200);
+}
 
 document.addEventListener("input", e => {
   const f = e.target.dataset.field, sec = findSec(e.target.dataset.sec);
@@ -323,8 +361,37 @@ $("avatarInput").addEventListener("change", e => {
 $("resetAvatarBtn").addEventListener("click", () => { data.avatar = ""; save(); renderAvatar(); });
 
 let exportJson = "";
+$("copyAllBtn").addEventListener("click", () => {
+  const lines = ["【" + (data.name || "关于我") + "】", data.bio, ""];
+  data.sections.forEach(sec => {
+    lines.push("【" + sec.title + "】");
+    sec.items.forEach(it => lines.push("· " + it));
+    lines.push("");
+  });
+  lines.push("—— 由「关于我」整理 · 慢慢来，比较快");
+  const text = lines.join("\n").trim();
+  let done = false;
+  const ok = () => { done = true; toast("复制成功！"); };
+  const fallback = () => {
+    if (done) return;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      done = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    toast(done ? "复制成功！" : "复制失败，可用「导出资料」复制全文");
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok, fallback);
+  } else fallback();
+});
+
 $("exportBtn").addEventListener("click", () => {
-  const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, avatar: data.avatar };
+  const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, _note: "由「关于我」亲手整理 · 慢慢来，比较快", avatar: data.avatar };
   exportJson = "\uFEFF" + JSON.stringify(out, null, 2);
   $("exportText").value = exportJson;
   $("exportModal").classList.add("show");
@@ -381,6 +448,7 @@ $("resetAllBtn").addEventListener("click", () => {
 });
 
 render();
+startTypewriter();
 </script>
 </body>
 </html>
