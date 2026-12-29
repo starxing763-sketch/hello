@@ -41,10 +41,11 @@
     .avatar {
       width: 100px; height: 100px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
       border: 3px solid var(--primary); cursor: pointer; background: #94a3b8;
-      display: grid; place-items: center;
+      display: flex; align-items: center; justify-content: center;
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .avatar svg { width: 100%; height: 100%; }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
     .info { flex: 1; min-width: 200px; }
     .name-input { font-size: 26px; font-weight: 700; width: 100%; border: none; background: transparent; color: var(--text); outline: none; padding: 2px 0; }
     .bio-input { font-size: 14px; color: var(--muted); width: 100%; border: none; background: transparent; outline: none; padding: 2px 0; }
@@ -64,6 +65,13 @@
     .add-row { margin-top: 10px; }
     .add-row button { font-size: 12px; padding: 6px 12px; }
     footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+    .modal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(15,23,42,.55); z-index: 99; align-items: center; justify-content: center; padding: 16px; }
+    .modal.show { display: flex; }
+    .modal-card { background: var(--card); border-radius: 16px; padding: 18px; width: 100%; max-width: 560px; box-shadow: var(--shadow); }
+    .modal-card h2 { font-size: 16px; margin-bottom: 6px; }
+    .modal-card textarea { width: 100%; height: 190px; margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: 12px/1.5 monospace; padding: 10px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toast { display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,.9); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 100; }
     body.view-only .editable-only { display: none !important; }
     body.view-only .name-input, body.view-only .bio-input, body.view-only .sec-title, body.view-only .item-input {
       border-color: transparent !important; background: transparent !important; pointer-events: none;
@@ -97,8 +105,8 @@
         <button id="exportBtn">⬇ 导出资料</button>
         <button id="importBtn">⬆ 导入资料</button>
         <button id="resetAllBtn" class="danger">清空重来</button>
-        <input type="file" id="avatarInput" accept="image/*" hidden>
-        <input type="file" id="importInput" accept=".json,application/json" hidden>
+        <input type="file" id="avatarInput" accept="image/*" class="file-input">
+        <input type="file" id="importInput" accept=".json,application/json" class="file-input">
         <div class="hint editable-only" style="margin-top:8px">导出的 JSON 末尾那长串是头像图片的编码数据，不是乱码，导入时会还原成照片</div>
       </div>
     </section>
@@ -111,6 +119,20 @@
 
     <footer>资料保存在这台设备的浏览器里 · 换设备可用「导出 / 导入资料」带走</footer>
   </div>
+
+  <div class="modal" id="exportModal">
+    <div class="modal-card">
+      <h2>资料备份</h2>
+      <div class="hint">微信里常拦文件下载，可先「复制全文」存到备忘录或文件传输助手；电脑浏览器可直接下载 .json 文件</div>
+      <textarea id="exportText" readonly></textarea>
+      <div class="modal-actions">
+        <button id="copyExportBtn" class="primary">📋 复制全文</button>
+        <button id="downloadExportBtn">⬇ 下载 JSON</button>
+        <button id="closeExportBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
 
 <script>
 const DATA_KEY = "profile_data_v1";
@@ -127,9 +149,34 @@ const DEFAULT = {
   ]
 };
 
+const memStore = {};
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function lsGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsGet(k, def) {
+  try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+  return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : def;
+}
+function lsSet(k, v) {
+  memStore[k] = String(v);
+  try { localStorage.setItem(k, v); } catch (e) {}
+}
+if (!Element.prototype.closest) {
+  Element.prototype.closest = function (sel) {
+    let el = this;
+    while (el && el.nodeType === 1) {
+      const m = el.matches || el.webkitMatchesSelector || el.msMatchesSelector;
+      if (m && m.call(el, sel)) return el;
+      el = el.parentElement;
+    }
+    return null;
+  };
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 2200);
+}
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function normalize(o) {
   if (!o || typeof o !== "object" || !Array.isArray(o.sections)) return clone(DEFAULT);
@@ -182,7 +229,8 @@ function render() {
         <button data-act="add-item" data-sec="${esc(sec.id)}">＋ 添加一项</button>
       </div>
     </section>`).join("");
-  document.body.classList.toggle("view-only", !!data.viewOnly);
+  if (data.viewOnly) document.body.classList.add("view-only");
+  else document.body.classList.remove("view-only");
   $("modeBtn").textContent = data.viewOnly ? "✏️ 编辑模式" : "👁 展示模式";
 }
 
@@ -230,7 +278,10 @@ $("themeBtn").textContent = document.body.classList.contains("dark") ? "☀️ �
 
 $("modeBtn").addEventListener("click", () => { data.viewOnly = !data.viewOnly; save(); render(); });
 
-function openAvatar() { if (!data.viewOnly) $("avatarInput").click(); }
+function openAvatar() {
+  if (data.viewOnly) return;
+  try { $("avatarInput").click(); } catch (e) { toast("无法打开相册，请点「换头像」重试"); }
+}
 $("avatarBox").addEventListener("click", openAvatar);
 $("changeAvatarBtn").addEventListener("click", openAvatar);
 
@@ -238,50 +289,91 @@ $("avatarInput").addEventListener("change", e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
+  reader.onerror = () => { toast("读取照片失败，请换一张试试"); e.target.value = ""; };
   reader.onload = () => {
     const im = new Image();
+    const fallback = () => {
+      try {
+        data.avatar = reader.result;
+        save(); renderAvatar();
+        toast("已设为头像（原图模式）");
+      } catch (err) { toast("这张照片过大，请换一张小图"); }
+      e.target.value = "";
+    };
+    im.onerror = fallback;
     im.onload = () => {
-      const size = 400, canvas = document.createElement("canvas");
-      canvas.width = canvas.height = size;
-      const c = canvas.getContext("2d");
-      const side = Math.min(im.naturalWidth, im.naturalHeight);
-      const sx = (im.naturalWidth - side) / 2, sy = (im.naturalHeight - side) / 2;
-      c.drawImage(im, sx, sy, side, side, 0, 0, size, size);
-      data.avatar = canvas.toDataURL("image/jpeg", .85);
-      save(); renderAvatar();
+      try {
+        const size = 400, canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const c = canvas.getContext("2d");
+        const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+        if (!iw || !ih) return fallback();
+        const side = Math.min(iw, ih);
+        c.drawImage(im, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, size, size);
+        data.avatar = canvas.toDataURL("image/jpeg", .85);
+        save(); renderAvatar();
+        toast("头像已更新");
+      } catch (err) { fallback(); }
+      e.target.value = "";
     };
     im.src = reader.result;
   };
   reader.readAsDataURL(file);
-  e.target.value = "";
 });
 
 $("resetAvatarBtn").addEventListener("click", () => { data.avatar = ""; save(); renderAvatar(); });
 
+let exportJson = "";
 $("exportBtn").addEventListener("click", () => {
   const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, avatar: data.avatar };
-  const blob = new Blob(["\uFEFF" + JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = (data.name || "我的资料") + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  exportJson = "\uFEFF" + JSON.stringify(out, null, 2);
+  $("exportText").value = exportJson;
+  $("exportModal").classList.add("show");
+});
+$("closeExportBtn").addEventListener("click", () => $("exportModal").classList.remove("show"));
+$("exportModal").addEventListener("click", e => { if (e.target === $("exportModal")) $("exportModal").classList.remove("show"); });
+$("copyExportBtn").addEventListener("click", () => {
+  const ta = $("exportText");
+  let ok = false;
+  try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); ok = document.execCommand("copy"); } catch (err) {}
+  if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(exportJson).then(
+      () => toast("已复制，去粘贴保存即可"),
+      () => toast("请长按上方文本手动复制")
+    );
+  } else {
+    toast(ok ? "已复制，去粘贴保存即可" : "请长按上方文本手动复制");
+  }
+});
+$("downloadExportBtn").addEventListener("click", () => {
+  try {
+    const blob = new Blob([exportJson], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (data.name || "我的资料") + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast("已发起下载；微信若拦截，请用「复制全文」");
+  } catch (e) { toast("此浏览器不支持直接下载，请用「复制全文」"); }
 });
 
-$("importBtn").addEventListener("click", () => $("importInput").click());
+$("importBtn").addEventListener("click", () => {
+  try { $("importInput").click(); } catch (e) { toast("无法打开文件选择，请稍后重试"); }
+});
 $("importInput").addEventListener("change", e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
+  reader.onerror = () => { alert("读取文件失败，请重试"); e.target.value = ""; };
   reader.onload = () => {
     try {
       data = normalize(JSON.parse(String(reader.result).replace(/^\uFEFF/, "")));
       save(); render();
       alert("导入成功");
     } catch (err) { alert("文件格式不对，请选择本页导出的 JSON 文件"); }
+    e.target.value = "";
   };
   reader.readAsText(file);
-  e.target.value = "";
 });
 
 $("resetAllBtn").addEventListener("click", () => {
