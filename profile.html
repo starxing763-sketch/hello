@@ -368,7 +368,6 @@ $("copyAllBtn").addEventListener("click", () => {
     sec.items.forEach(it => lines.push("· " + it));
     lines.push("");
   });
-  lines.push("—— 由「关于我」整理 · 慢慢来，比较快");
   const text = lines.join("\n").trim();
   let done = false;
   const ok = () => { done = true; toast("复制成功！"); };
@@ -391,7 +390,7 @@ $("copyAllBtn").addEventListener("click", () => {
 });
 
 $("exportBtn").addEventListener("click", () => {
-  const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, _note: "由「关于我」亲手整理 · 慢慢来，比较快", avatar: data.avatar };
+  const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, avatar: data.avatar };
   exportJson = "\uFEFF" + JSON.stringify(out, null, 2);
   $("exportText").value = exportJson;
   $("exportModal").classList.add("show");
