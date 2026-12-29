@@ -7,7 +7,6 @@
 - 作品集主页：<https://starxing763-sketch.github.io/hello/>
 - 自我介绍页：<https://starxing763-sketch.github.io/hello/profile.html>
 - 跑酷小游戏：<https://starxing763-sketch.github.io/hello/runner_game.html>
-- 微信备用分享链接（打开更快，可随时下线）：<https://photo-runner-game-57287.app.workbuddy.host/?sharecode=UAY74XUSYE>
 
 ## 作品清单
 
