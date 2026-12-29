@@ -99,6 +99,7 @@
         <button id="resetAllBtn" class="danger">清空重来</button>
         <input type="file" id="avatarInput" accept="image/*" hidden>
         <input type="file" id="importInput" accept=".json,application/json" hidden>
+        <div class="hint editable-only" style="margin-top:8px">导出的 JSON 末尾那长串是头像图片的编码数据，不是乱码，导入时会还原成照片</div>
       </div>
     </section>
 
@@ -258,7 +259,8 @@ $("avatarInput").addEventListener("change", e => {
 $("resetAvatarBtn").addEventListener("click", () => { data.avatar = ""; save(); renderAvatar(); });
 
 $("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const out = { name: data.name, bio: data.bio, viewOnly: data.viewOnly, sections: data.sections, avatar: data.avatar };
+  const blob = new Blob(["\uFEFF" + JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = (data.name || "我的资料") + ".json";
@@ -273,7 +275,7 @@ $("importInput").addEventListener("change", e => {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      data = normalize(JSON.parse(reader.result));
+      data = normalize(JSON.parse(String(reader.result).replace(/^\uFEFF/, "")));
       save(); render();
       alert("导入成功");
     } catch (err) { alert("文件格式不对，请选择本页导出的 JSON 文件"); }
